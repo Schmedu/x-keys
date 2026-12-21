@@ -54,6 +54,7 @@ from the notifications means a mouse trip per person.
 | `content.js` | everything: who is meant, opening the card, pressing Follow, the key |
 | `content.css` | the toast |
 | `popup.html` | toolbar popup listing the keys |
+| `video/` | the demo video: `record.sh` plays `content.js` on a stand-in for X's notifications page and records `x-keys-demo.mp4`. The people are invented (handles checked as unused on 2026-12-21), avatars are DiceBear "notionists" (CC0) |
 
 The key works on every x.com page where X's `j`/`k` select something.
 
@@ -139,7 +140,7 @@ hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither.
 
 ## 7. Verification owed
 
-- Version 0.3.0 as the installed extension (0.1.0 was seen working with real key presses).
+- Version 0.3.1 as the installed extension (0.1.0 was seen working with real key presses).
 - Search results and post pages: same markup, not tried.
 - A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
   "Unfollowed @…", the profile shows it.
@@ -149,6 +150,7 @@ hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither.
 
 ## Changelog
 
+- 2026-12-21 — 0.3.1: long toasts stay on one line in narrow windows; demo video in `video/`.
 - 2026-12-21 — 0.3.0: `q` unfollows, `e` opens "Show more"; keys are now really ignored while one of X's dialogs is open.
 - 2026-12-21 — 0.2.0: `w` works in followers / following lists (at once, with the row's button) and everywhere else `j`/`k` select something, not only on notifications.
 - 2026-12-21 — First version: `w` follows the person in the current notification.

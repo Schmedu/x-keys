@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1080px; height: 1350px; overflow: hidden; background: #000; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  /* The recorder captures at 1x, so the page is scaled up here rather than by the device pixel ratio. */
+  #stage { width: 540px; height: 675px; transform: scale(2); transform-origin: 0 0; }
+  iframe { display: block; width: 540px; height: 555px; border: 0; }
+  .keys { height: 120px; border-top: 1px solid #2f3336; background: #16181c; display: flex; justify-content: center; gap: 44px; align-items: center; }
+  .key { display: grid; justify-items: center; gap: 9px; color: #8b9298; font-size: 15px; transition: color .12s; width: 74px; white-space: nowrap; }
+  .key kbd { width: 52px; height: 48px; display: grid; place-items: center; border-radius: 11px; font: 600 23px/1 -apple-system, BlinkMacSystemFont, sans-serif; color: #e7e9ea; background: #2a2d32; box-shadow: 0 4px 0 #0a0b0d, inset 0 1px 0 rgba(255,255,255,.08); transition: transform .06s, box-shadow .06s, background .15s; }
+  .key.down { color: #fff; transition: none; }
+  .key.down kbd { transform: translateY(4px); box-shadow: 0 0 0 #0a0b0d; background: #1d9bf0; color: #fff; transition: none; }
+  #black { position: fixed; inset: 0; background: #000; z-index: 99; }
+</style>
+</head>
+<body>
+<div id="stage">
+<iframe src="page.html"></iframe>
+<div class="keys">
+  <div class="key" id="j"><kbd>j</kbd>next</div>
+  <div class="key" id="w"><kbd>w</kbd>follow</div>
+  <div class="key" id="e"><kbd>e</kbd>show more</div>
+  <div class="key" id="q"><kbd>q</kbd>unfollow</div>
+</div>
+</div>
+<div id="black"></div>
+<script>
+// [ms, key]. Runs after the black start marker is lifted (window.play()).
+const SCRIPT = [
+  [900, 'j'], [1500, 'w'],
+  [3300, 'j'], [3700, 'w'],
+  [5500, 'j'], [6000, 'w'], [7500, 'w'],
+  [9200, 'j'], [9900, 'w'], [11500, 'e'],
+  [15300, 'q'],
+];
+const END = 18400;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function press(key) {
+  const win = document.querySelector('iframe').contentWindow;
+  const cap = document.getElementById(key);
+  cap.classList.add('down');
+  setTimeout(() => cap.classList.remove('down'), 190);
+  (win.document.activeElement || win.document.body).dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true }));
+}
+window.play = async () => {
+  await wait(500);
+  document.getElementById('black').remove();
+  const t0 = performance.now();
+  for (const [ms, key] of SCRIPT) { await wait(ms - (performance.now() - t0)); press(key); }
+  await wait(END - (performance.now() - t0));
+  window.done = true;
+};
+</script>
+</body>
+</html>
