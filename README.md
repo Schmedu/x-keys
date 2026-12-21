@@ -1,15 +1,18 @@
 # X Keys
 
-Follow someone on X with one key: from notifications, followers lists and timelines.
+Follow, unfollow and expand on X with one key each: in notifications, followers lists
+and timelines.
 
 | Key | Action |
 |-----|--------|
 | `j` / `k` | next / previous row (X's own keys) |
 | `w` | follow the person in it |
+| `q` | unfollow them, without X's extra question |
+| `e` | open "Show more" in the post |
 
 Or point at a face with the mouse and press `w`. In a group ("… and 14 others
-liked your post"), each press follows the next person shown whom you don't
-follow yet. It never unfollows.
+liked your post"), each `w` follows the next person shown whom you don't
+follow yet; `q` there needs the mouse on a face.
 
 **Install:** `chrome://extensions` → Developer mode → Load unpacked → this folder, then reload X.
 

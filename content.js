@@ -1,4 +1,4 @@
-// X Keys: follow people on X with one key.
+// X Keys: follow, unfollow and expand on X with one key each.
 //
 // - w   follow the person in the current row (a notification, someone in a
 //       followers list, a post's author): the row X's own j/k selected, or the
@@ -6,9 +6,13 @@
 //       In a group ("… and 14 others liked your post") each press follows the
 //       next person shown whom you don't follow yet.
 //
-// It never unfollows. It presses X's own "Follow @handle" button: the one in the
-// row if there is one (followers lists), else the one in the person's hover
-// card, which it opens and closes again.
+// - q   unfollow that person, X's "Unfollow @handle?" question included. In a
+//       group it needs the mouse on a face: it never picks someone itself.
+// - e   press "Show more" in the current post.
+//
+// Following presses X's own "Follow @handle" button: the one in the row if there is one
+// (followers lists), else the one in the person's hover card, which it opens and
+// closes again.
 //
 // X's class names are generated, so everything keys off roles, data attributes,
 // aria-labels and hrefs.
@@ -17,7 +21,10 @@
   if (window.__xKeys) return; // injected twice (e.g. by a test harness)
   window.__xKeys = true;
 
-  const KEY = 'w';
+  const FOLLOW_KEY = 'w';
+  const UNFOLLOW_KEY = 'q';
+  const EXPAND_KEY = 'e';
+  const MORE_TEXT = /^(show more|mehr anzeigen)$/i;
   const CELL = 'main [data-navigation-stop]';
   const CARD_TIMEOUT = 3000; // X opens the card after ~600 ms, plus loading the profile
   const CONFIRM_TIMEOUT = 3000;
@@ -69,14 +76,14 @@
   let hovered = null;
   document.addEventListener('pointermove', (e) => { if (e.isTrusted) hovered = e.target; }, { capture: true, passive: true });
 
+  const underMouse = () => (hovered && hovered.isConnected && hovered.closest(CELL) ? hovered : null);
+  const currentRow = () => (underMouse() || document.activeElement || document.body).closest(CELL);
+
   function target() {
-    const under = hovered && hovered.isConnected && hovered.closest ? hovered : null;
-    const link = under && under.closest('main a[href]');
-    const cellUnder = under && under.closest(CELL);
-    if (cellUnder && handleOf(link)) return [{ handle: handleOf(link), el: link }];
-    const focused = document.activeElement && document.activeElement.closest(CELL);
-    const cell = cellUnder || focused;
-    return cell ? peopleIn(cell) : null;
+    const link = underMouse() && underMouse().closest('a[href]');
+    if (handleOf(link)) return [{ handle: handleOf(link), el: link }];
+    const row = currentRow();
+    return row && peopleIn(row);
   }
 
   // ---------- follow
@@ -109,8 +116,16 @@
 
   const following = new Set(); // seen as followed since the page loaded; lets a group skip them at once
 
-  // → 'followed' | 'already' | 'unconfirmed' | 'nocard' | 'dry'
-  async function follow({ handle, el }) {
+  // For tests that must not change anything: set data-xk-dry-run on <html>.
+  const dryRun = (btn, handle) => {
+    if (!document.documentElement.hasAttribute('data-xk-dry-run')) return false;
+    btn.setAttribute('data-xk-would-click', handle);
+    return true;
+  };
+
+  // Finds the person's button, opening their hover card if it isn't on the page,
+  // and hands it to use(btn, isFollowed).
+  async function withButton({ handle, el }, use) {
     const find = () => followedButton(handle) || followButton(handle);
     let btn = find();
     const viaCard = !btn;
@@ -120,40 +135,77 @@
         btn = await until(find, CARD_TIMEOUT);
         if (!btn) mouse(el, false);
       }
-      if (!btn) return 'nocard';
-      if (btn === followedButton(handle)) {
-        following.add(handle);
-        return 'already';
-      }
-      // For tests that must not follow anyone: set data-xk-dry-run on <html>.
-      if (document.documentElement.hasAttribute('data-xk-dry-run')) {
-        btn.setAttribute('data-xk-would-click', handle);
-        return 'dry';
-      }
-      btn.click();
-      if (!(await until(() => followedButton(handle), CONFIRM_TIMEOUT))) return 'unconfirmed';
-      following.add(handle);
-      return 'followed';
+      return btn ? await use(btn, btn === followedButton(handle)) : 'nocard';
     } finally {
       if (viaCard) mouse(el, false);
     }
   }
+
+  const follow = (person) => withButton(person, async (btn, isFollowed) => {
+    const { handle } = person;
+    if (isFollowed) {
+      following.add(handle);
+      return 'already';
+    }
+    if (dryRun(btn, handle)) return 'dryFollow';
+    btn.click();
+    if (!(await until(() => followedButton(handle), CONFIRM_TIMEOUT))) return 'unconfirmed';
+    following.add(handle);
+    return 'followed';
+  });
+
+  // X's "Unfollow @handle?" dialog, only if it names this person.
+  function question(handle) {
+    const asks = new RegExp(`^unfollow @${handle}\\?`, 'i');
+    return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((d) => asks.test(d.innerText.trim()));
+  }
+  const buttonIn = (dialog, text) => dialog && [...dialog.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase() === text);
+
+  const unfollow = (person) => withButton(person, async (btn, isFollowed) => {
+    const { handle, el } = person;
+    if (!isFollowed) return 'notFollowing';
+    const row = document.activeElement;
+    btn.click();
+    const yes = await until(() => buttonIn(question(handle), 'unfollow'), CONFIRM_TIMEOUT);
+    if (!yes) return 'stillFollowing';
+    const dry = dryRun(yes, handle);
+    (dry ? buttonIn(question(handle), 'cancel') : yes).click();
+    await until(() => !question(handle), CONFIRM_TIMEOUT);
+    // The dialog took the focus; give it back to the row, or j/k start over.
+    if (row && row.isConnected && !(document.activeElement && document.activeElement.matches(CELL))) row.focus({ preventScroll: true });
+    if (dry) return 'dryUnfollow';
+    // The dialog may have closed the hover card: open it again to see the result.
+    let done = await until(() => followButton(handle), 1000);
+    if (!done && !followedButton(handle)) {
+      mouse(el, true);
+      done = await until(() => followButton(handle), CONFIRM_TIMEOUT);
+      mouse(el, false);
+    }
+    if (!done) return 'stillFollowing';
+    following.delete(handle);
+    return 'unfollowed';
+  });
 
   const SAY = {
     followed: (h) => `Followed @${h}`,
     already: (h) => `Already following @${h}`,
     unconfirmed: (h) => `X didn't confirm following @${h}`,
     nocard: (h) => `No Follow button for @${h}`,
-    dry: (h) => `(dry run) would follow @${h}`,
+    unfollowed: (h) => `Unfollowed @${h}`,
+    notFollowing: (h) => `You don't follow @${h}`,
+    stillFollowing: (h) => `X didn't confirm unfollowing @${h}`,
+    dryFollow: (h) => `(dry run) would follow @${h}`,
+    dryUnfollow: (h) => `(dry run) would unfollow @${h}`,
   };
 
-  async function run(people) {
+  async function run(people, act) {
     if (people.length === 1) {
       const { handle } = people[0];
       toast(`Checking @${handle}…`);
-      toast(SAY[await follow(people[0])](handle));
+      toast(SAY[await act(people[0])](handle));
       return;
     }
+    if (act === unfollow) return toast('Several people here: point at the one to unfollow');
     for (const person of people) {
       if (following.has(person.handle)) continue;
       toast(`Checking @${person.handle}…`);
@@ -165,35 +217,58 @@
     toast(`You already follow all ${people.length} shown here`);
   }
 
+  // ---------- show more
+
+  function expand() {
+    const row = currentRow();
+    if (!row) return toast('Pick a post first: j / k, or point at it');
+    const btn = [...row.querySelectorAll('button')].find((b) => MORE_TEXT.test(b.innerText.trim()));
+    if (btn) btn.click();
+    else toast('Nothing to expand here');
+  }
+
   // ---------- keys
 
   // One at a time: a second press while a card is still open waits its turn.
   let queue = Promise.resolve();
+  function withPeople(act) {
+    const people = target(); // now, not when its turn comes: j/k may have moved on
+    if (!people) return toast('Pick someone first: j / k, or point at them');
+    if (!people.length) return toast('Nobody in this one');
+    queue = queue.then(() => run(people, act)).catch((err) => {
+      console.error('[X Keys]', err);
+      toast('Something went wrong, see the console');
+    });
+  }
+
+  const KEYS = {
+    [FOLLOW_KEY]: () => withPeople(follow),
+    [UNFOLLOW_KEY]: () => withPeople(unfollow),
+    [EXPAND_KEY]: expand,
+  };
 
   const typing = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
-  const dialogOpen = () => !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open], [role="menu"]');
+  const dialogOpen = () =>
+    [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open], [role="menu"]')].some((d) => d.getClientRects().length > 0);
 
   // On document, not window: Vimium C listens on window, so its hint mode gets
-  // the letter first. In normal mode neither Vimium C nor X uses "w".
+  // the letter first. In normal mode neither Vimium C nor X uses these keys,
+  // except X's "g e" (Explore), which is left alone.
+  let afterG = 0;
   document.addEventListener(
     'keydown',
     (e) => {
-      const mine = e.key === KEY && !e.metaKey && !e.ctrlKey && !e.altKey;
-      if (!mine) {
+      const action = KEYS[e.key];
+      const second = Date.now() - afterG < 1000;
+      afterG = e.key === 'g' ? Date.now() : 0;
+      if (!action || second || e.metaKey || e.ctrlKey || e.altKey) {
         if (e.isTrusted) hovered = null; // the keyboard is in charge now
         return;
       }
       if (e.defaultPrevented || e.isComposing || typing(e.composedPath()[0]) || dialogOpen()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.repeat) return; // holding the key must not follow a whole row
-      const people = target();
-      if (!people) return toast('Pick someone first: j / k, or point at them');
-      if (!people.length) return toast('Nobody to follow in this one');
-      queue = queue.then(() => run(people)).catch((err) => {
-        console.error('[X Keys]', err);
-        toast('Something went wrong, see the console');
-      });
+      if (!e.repeat) action(); // holding the key must not follow a whole row
     },
     true,
   );

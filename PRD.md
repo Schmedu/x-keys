@@ -1,7 +1,7 @@
 # X Keys — Product Requirements Document
 
-A Chrome extension (Manifest V3) for following people on X with one key, from the
-notifications, a followers list or a timeline, without opening their profile. Sibling of LinkedIn Keys; sits next to
+A Chrome extension (Manifest V3) for following and unfollowing people on X and opening
+"Show more", with one key each, from the notifications, a followers list or a timeline. Sibling of LinkedIn Keys; sits next to
 X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`)
@@ -11,7 +11,8 @@ X's own shortcuts and **Vimium C**.
 - **Test:** no automated suite. Manual check on x.com/notifications and /followers. For a test that
   must not follow anyone, set `data-xk-dry-run` on `<html>` (DevTools:
   `document.documentElement.setAttribute('data-xk-dry-run','')`): the Follow button is
-  only marked (`data-xk-would-click`) and a toast says who it would have been.
+  only marked (`data-xk-would-click`) and a toast says who it would have been; for
+  unfollow, X's question is opened and answered with Cancel.
 - **Run:** `chrome://extensions` → Developer mode → **Load unpacked** → this folder.
   After changing code: the reload arrow on the extension's card, then reload X.
 - **Deploy:** none; unpacked in Eddie's Chrome.
@@ -36,11 +37,11 @@ from the notifications means a mouse trip per person.
 
 **Goals**
 - `j`/`k` to a notification, a follower or a post, one key to follow. No profile page, no mouse.
-- Never follow the wrong person, never unfollow by accident.
+- Never follow or unfollow the wrong person.
 - No change to Vimium C or X's own keys.
 
 **Non-goals**
-- Following in bulk or on a timer. One key press follows at most one person.
+- Following in bulk or on a timer. One key press follows or unfollows at most one person.
 - X's private API. It only presses X's own button.
 
 ---
@@ -71,9 +72,12 @@ nearly all `data-testid`s are gone. Anchors used:
 | a person | `a[href="/handle"]` around `img[alt="@handle"]` |
 | Follow | `button[aria-label="Follow @handle"]` or `"Follow back @handle"`, for exactly that handle |
 | already followed | `button[aria-label="Unfollow @handle"]` |
+| the unfollow question | `[role=dialog]` whose text starts with "Unfollow @handle?", its buttons by text ("Unfollow", "Cancel"); it has no `aria-modal` |
+| Show more | `button` in the row whose text is "Show more" |
 
-**Why `w`.** `f` is Vimium C's link hints on X (only `? j k l n r` are passed through
-there), so it would never arrive. `w` is used by neither X nor Vimium C.
+**Why `w`, `q`, `e`.** Vimium C passes only `? j k l n r` through on X, so its own keys (`f`
+hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither. X's `g e`
+(Explore) is left alone: a key right after `g` is ignored.
 
 ---
 
@@ -90,9 +94,14 @@ there), so it would never arrive. `w` is used by neither X nor Vimium C.
 | 7 | after `j`/`k` a resting mouse is ignored | ✅ (dry run, followers list) |
 | 8 | `w` in a text field types a w | ✅ (search field) |
 | 9 | after pressing Follow, waits for X to show "Unfollow" and says if it didn't | 🟡 |
-| 10 | holding `w` counts once; ignored while a dialog or menu is open | 🟡 |
+| 10 | holding a key counts once; ignored while a dialog or menu is open (before 0.3.0 X's dialogs weren't recognised) | 🟡 |
 | 11 | `w` in a followers / following list: the selected person, at once, with the row's own button | 🟡 (dry run on /followers: right button, no delay) |
 | 12 | `w` on a post in a timeline: its author | 🟡 (dry run on the home timeline: right author and button) |
+| 13 | `q` unfollows the person and answers X's "Unfollow @…?" itself; the row stays selected | 🟡 (dry run via hover card and in /followers: right dialog, answered Cancel) |
+| 14 | `q` on someone you don't follow: a toast, nothing pressed | ✅ |
+| 15 | `q` on a group never picks someone itself: it asks you to point at a face | ✅ |
+| 16 | `e` opens "Show more" in the selected post, in place, the row stays selected | ✅ (home timeline) |
+| 17 | `e` on the post under the mouse | 🟡 |
 
 ---
 
@@ -102,6 +111,8 @@ there), so it would never arrive. `w` is used by neither X nor Vimium C.
 |-----|-------|--------|
 | `j` / `k` | X's own | next / previous notification |
 | `w` | any row X's `j`/`k` can select | follow the person |
+| `q` | same | unfollow the person |
+| `e` | same | open "Show more" |
 
 ---
 
@@ -111,6 +122,8 @@ there), so it would never arrive. `w` is used by neither X nor Vimium C.
   on "followed you" opens the full followers list.
 - **Finding the next person in a group takes about 0.6 s per person already followed**, the
   first time; after that they are skipped at once.
+- **Quoted posts are rows of their own** (X's `j`/`k` stop there too): with the quote
+  selected or under the mouse, the keys act on the quote, not on the post around it.
 - **English UI assumed** (button labels "Follow @…", "Unfollow @…").
 - **X redesigns** can move any anchor in §2.
 
@@ -126,14 +139,16 @@ there), so it would never arrive. `w` is used by neither X nor Vimium C.
 
 ## 7. Verification owed
 
-- Version 0.2.0 as the installed extension (0.1.0 was seen working with real key presses).
+- Version 0.3.0 as the installed extension (0.1.0 was seen working with real key presses).
 - Search results and post pages: same markup, not tried.
-- A real follow (so far only dry runs): the toast says "Followed @…", the profile shows it.
+- A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
+  "Unfollowed @…", the profile shows it.
 - A protected account: what the button says after a follow request.
 
 ---
 
 ## Changelog
 
+- 2026-12-21 — 0.3.0: `q` unfollows, `e` opens "Show more"; keys are now really ignored while one of X's dialogs is open.
 - 2026-12-21 — 0.2.0: `w` works in followers / following lists (at once, with the row's button) and everywhere else `j`/`k` select something, not only on notifications.
 - 2026-12-21 — First version: `w` follows the person in the current notification.
