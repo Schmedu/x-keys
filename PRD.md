@@ -4,7 +4,7 @@ A Chrome extension (Manifest V3) for following and unfollowing people on X and o
 "Show more", switching a video's sound and going to a profile, with one key each, from the notifications, a followers list or a timeline. Sibling of LinkedIn Keys; sits next to
 X's own shortcuts and **Vimium C**.
 
-- **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`)
+- **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), private on GitHub: `Schmedu/x-keys`
 - **Last updated:** 2026-12-21 · full history in [§ Changelog](#changelog)
 - **Build:** none: plain JS/CSS, no bundler. Icons come from `icons/icon.svg`
   (`for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/$s.png; done`).
