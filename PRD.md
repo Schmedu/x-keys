@@ -1,7 +1,7 @@
 # X Keys — Product Requirements Document
 
 A Chrome extension (Manifest V3) for following and unfollowing people on X and opening
-"Show more", with one key each, from the notifications, a followers list or a timeline. Sibling of LinkedIn Keys; sits next to
+"Show more", switching a video's sound and going to a profile, with one key each, from the notifications, a followers list or a timeline. Sibling of LinkedIn Keys; sits next to
 X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`)
@@ -75,9 +75,10 @@ nearly all `data-testid`s are gone. Anchors used:
 | already followed | `button[aria-label="Unfollow @handle"]` |
 | the unfollow question | `[role=dialog]` whose text starts with "Unfollow @handle?", its buttons by text ("Unfollow", "Cancel"); it has no `aria-modal` |
 | Show more | `button` in the row whose text is "Show more" |
+| video sound | `button[aria-label="Mute"]` / `"Unmute"` around the `video`; missing until the video has played, then `video.muted` is set directly |
 
-**Why `w`, `q`, `e`.** Vimium C passes only `? j k l n r` through on X, so its own keys (`f`
-hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither. X's `g e`
+**Why `w`, `q`, `e`, `a`, `c`.** Vimium C passes only `? j k l n r` through on X, so its own keys (`f`
+hints, `m` marks, …) would never arrive. These five are used by neither (X's own list, `?`, checked 2026-12-21). X's `g e`
 (Explore) is left alone: a key right after `g` is ignored.
 
 ---
@@ -103,6 +104,8 @@ hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither.
 | 15 | `q` on a group never picks someone itself: it asks you to point at a face | ✅ |
 | 16 | `e` opens "Show more" in the selected post, in place, the row stays selected | ✅ (home timeline) |
 | 17 | `e` on the post under the mouse | 🟡 |
+| 18 | `a` turns the sound of the selected post's video on, and off again; with no video there, of the one playing on screen | ✅ (selected post, installed extension; the fallback only with the code run in the page) |
+| 19 | `c` goes to the person's profile, in the same tab; in a group, the first one shown | ✅ (post and mention; group not tried) |
 
 ---
 
@@ -114,6 +117,8 @@ hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither.
 | `w` | any row X's `j`/`k` can select | follow the person |
 | `q` | same | unfollow the person |
 | `e` | same | open "Show more" |
+| `a` | same, or any playing video | sound on / off |
+| `c` | same as `w` | go to the profile |
 
 ---
 
@@ -140,7 +145,8 @@ hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither.
 
 ## 7. Verification owed
 
-- Version 0.3.1 as the installed extension (0.1.0 was seen working with real key presses).
+- `w`, `q`, `e` in the installed 0.4.0 (`a` and `c` were seen working there with real key presses).
+- `c` on a group notification and on a face under the mouse; `a` in a post with several videos.
 - Search results and post pages: same markup, not tried.
 - A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
   "Unfollowed @…", the profile shows it.
@@ -150,6 +156,7 @@ hints, `m` marks, …) would never arrive. `w`, `q` and `e` are used by neither.
 
 ## Changelog
 
+- 2026-12-21 — 0.4.0: `a` switches a video's sound on / off, `c` goes to the person's profile.
 - 2026-12-21 — 0.3.1: long toasts stay on one line in narrow windows; demo video in `video/`.
 - 2026-12-21 — 0.3.0: `q` unfollows, `e` opens "Show more"; keys are now really ignored while one of X's dialogs is open.
 - 2026-12-21 — 0.2.0: `w` works in followers / following lists (at once, with the row's button) and everywhere else `j`/`k` select something, not only on notifications.

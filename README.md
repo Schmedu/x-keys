@@ -9,6 +9,8 @@ and timelines.
 | `w` | follow the person in it |
 | `q` | unfollow them, without X's extra question |
 | `e` | open "Show more" in the post |
+| `a` | sound of the post's video on / off |
+| `c` | go to the person's profile |
 
 Or point at a face with the mouse and press `w`. In a group ("… and 14 others
 liked your post"), each `w` follows the next person shown whom you don't

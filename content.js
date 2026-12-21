@@ -9,6 +9,9 @@
 // - q   unfollow that person, X's "Unfollow @handle?" question included. In a
 //       group it needs the mouse on a face: it never picks someone itself.
 // - e   press "Show more" in the current post.
+// - a   sound of the current post's video on / off; if it has none, of the video
+//       that is playing.
+// - c   go to that person's profile; in a group, the first one shown.
 //
 // Following presses X's own "Follow @handle" button: the one in the row if there is one
 // (followers lists), else the one in the person's hover card, which it opens and
@@ -24,7 +27,10 @@
   const FOLLOW_KEY = 'w';
   const UNFOLLOW_KEY = 'q';
   const EXPAND_KEY = 'e';
+  const SOUND_KEY = 'a';
+  const PROFILE_KEY = 'c';
   const MORE_TEXT = /^(show more|mehr anzeigen)$/i;
+  const SOUND_LABEL = /^(un)?mute$/i;
   const CELL = 'main [data-navigation-stop]';
   const CARD_TIMEOUT = 3000; // X opens the card after ~600 ms, plus loading the profile
   const CONFIRM_TIMEOUT = 3000;
@@ -227,6 +233,53 @@
     else toast('Nothing to expand here');
   }
 
+  // ---------- sound
+
+  const onScreen = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+  };
+
+  // The current row's video (the playing one if it has several), else whichever
+  // is playing on screen.
+  function currentVideo() {
+    const row = currentRow();
+    const inRow = row ? [...row.querySelectorAll('video')] : [];
+    const playing = (v) => !v.paused && onScreen(v);
+    return inRow.find(playing) || inRow[0] || [...document.querySelectorAll('video')].find(playing);
+  }
+
+  // X's own sound button for this video: the nearest one around it that isn't
+  // shared with another video. X only shows it once the video has played.
+  function soundButton(video) {
+    for (let p = video.parentElement; p && p.querySelectorAll('video').length === 1; p = p.parentElement) {
+      const btn = [...p.querySelectorAll('button')].find((b) => SOUND_LABEL.test(b.getAttribute('aria-label') || ''));
+      if (btn) return btn;
+      if (p.matches(CELL)) break;
+    }
+    return null;
+  }
+
+  function toggleSound() {
+    const video = currentVideo();
+    if (!video) return toast('No video here');
+    const mute = !video.muted;
+    const btn = soundButton(video);
+    if (btn) btn.click();
+    else video.muted = mute;
+    toast(mute ? 'Sound off' : 'Sound on');
+  }
+
+  // ---------- profile
+
+  // X's own link, so it opens in place and "back" returns to the same spot.
+  function openProfile() {
+    const people = target();
+    if (!people) return toast('Pick someone first: j / k, or point at them');
+    if (!people.length) return toast('Nobody in this one');
+    people[0].el.click();
+  }
+
   // ---------- keys
 
   // One at a time: a second press while a card is still open waits its turn.
@@ -245,6 +298,8 @@
     [FOLLOW_KEY]: () => withPeople(follow),
     [UNFOLLOW_KEY]: () => withPeople(unfollow),
     [EXPAND_KEY]: expand,
+    [SOUND_KEY]: toggleSound,
+    [PROFILE_KEY]: openProfile,
   };
 
   const typing = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
