@@ -1,14 +1,14 @@
 # X Keys — Product Requirements Document
 
-A Chrome extension (Manifest V3) for following people from X's notifications page
-with one key, without opening their profile. Sibling of LinkedIn Keys; sits next to
+A Chrome extension (Manifest V3) for following people on X with one key, from the
+notifications, a followers list or a timeline, without opening their profile. Sibling of LinkedIn Keys; sits next to
 X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`)
 - **Last updated:** 2026-12-21 · full history in [§ Changelog](#changelog)
 - **Build:** none: plain JS/CSS, no bundler. Icons come from `icons/icon.svg`
   (`for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/$s.png; done`).
-- **Test:** no automated suite. Manual check on x.com/notifications. For a test that
+- **Test:** no automated suite. Manual check on x.com/notifications and /followers. For a test that
   must not follow anyone, set `data-xk-dry-run` on `<html>` (DevTools:
   `document.documentElement.setAttribute('data-xk-dry-run','')`): the Follow button is
   only marked (`data-xk-would-click`) and a toast says who it would have been.
@@ -35,7 +35,7 @@ X has keys for like, reply, repost, mute and block, but none for follow. Followi
 from the notifications means a mouse trip per person.
 
 **Goals**
-- `j`/`k` to a notification, one key to follow. No profile page, no mouse.
+- `j`/`k` to a notification, a follower or a post, one key to follow. No profile page, no mouse.
 - Never follow the wrong person, never unfollow by accident.
 - No change to Vimium C or X's own keys.
 
@@ -54,19 +54,19 @@ from the notifications means a mouse trip per person.
 | `content.css` | the toast |
 | `popup.html` | toolbar popup listing the keys |
 
-X is a single-page app, so the script loads on all of x.com and checks for
-`/notifications` at each key press.
+The key works on every x.com page where X's `j`/`k` select something.
 
-**How it follows.** Likes and follows have no ••• menu, but every face has a hover card
-with a Follow button. The script sends the face the events of a real mouse, waits for the
-card (X's delay is about 0.6 s), presses the button and closes the card.
+**How it follows.** If the person's Follow button is already on the page (followers lists
+have it in the row), it presses that one at once. Otherwise it uses the hover card every
+face has: it sends the face the events of a real mouse, waits for the card (X's delay is
+about 0.6 s), presses the button and closes the card.
 
 **Finding things on X.** X rebuilt its web app in late 2026: class names are generated and
 nearly all `data-testid`s are gone. Anchors used:
 
 | What | Anchor |
 |------|--------|
-| a notification | `main [data-navigation-stop]`; `role="article"` is a post, `role="link"` a like / follow / repost row |
+| a row | `main [data-navigation-stop]`; `role="article"` is a post, `role="link"` a like / follow / repost notification or a person in a list |
 | the selected one | `document.activeElement` (X's `j`/`k` move the focus) |
 | a person | `a[href="/handle"]` around `img[alt="@handle"]` |
 | Follow | `button[aria-label="Follow @handle"]` or `"Follow back @handle"`, for exactly that handle |
@@ -87,10 +87,12 @@ there), so it would never arrive. `w` is used by neither X nor Vimium C.
 | 4 | already followed: a toast says so, nothing is pressed | ✅ |
 | 5 | `w j w j w` without waiting: presses queue up, each for the right person | ✅ (dry run) |
 | 6 | mouse over a face or name, then `w`: that person | ✅ (dry run) |
-| 7 | after `j`/`k` a resting mouse is ignored | 🟡 |
+| 7 | after `j`/`k` a resting mouse is ignored | ✅ (dry run, followers list) |
 | 8 | `w` in a text field types a w | ✅ (search field) |
 | 9 | after pressing Follow, waits for X to show "Unfollow" and says if it didn't | 🟡 |
 | 10 | holding `w` counts once; ignored while a dialog or menu is open | 🟡 |
+| 11 | `w` in a followers / following list: the selected person, at once, with the row's own button | 🟡 (dry run on /followers: right button, no delay) |
+| 12 | `w` on a post in a timeline: its author | 🟡 (dry run on the home timeline: right author and button) |
 
 ---
 
@@ -99,7 +101,7 @@ there), so it would never arrive. `w` is used by neither X nor Vimium C.
 | Key | Where | Action |
 |-----|-------|--------|
 | `j` / `k` | X's own | next / previous notification |
-| `w` | x.com/notifications (All, Mentions) | follow the person |
+| `w` | any row X's `j`/`k` can select | follow the person |
 
 ---
 
@@ -118,19 +120,20 @@ there), so it would never arrive. `w` is used by neither X nor Vimium C.
 
 | # | Idea | Status |
 |---|------|--------|
-| 1 | The same key on the timeline, search and post pages (same markup) | 💡 |
+| 1 | A self-reload, so a code change doesn't need the arrow in `chrome://extensions` | 💡 |
 
 ---
 
 ## 7. Verification owed
 
-- Installed as an extension, with real key presses next to Vimium C.
+- Version 0.2.0 as the installed extension (0.1.0 was seen working with real key presses).
+- Search results and post pages: same markup, not tried.
 - A real follow (so far only dry runs): the toast says "Followed @…", the profile shows it.
 - A protected account: what the button says after a follow request.
-- Resting the mouse on one person, `j` to another, `w`: follows the selected one.
 
 ---
 
 ## Changelog
 
+- 2026-12-21 — 0.2.0: `w` works in followers / following lists (at once, with the row's button) and everywhere else `j`/`k` select something, not only on notifications.
 - 2026-12-21 — First version: `w` follows the person in the current notification.

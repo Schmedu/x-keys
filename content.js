@@ -1,13 +1,14 @@
-// X Keys: follow people from X's notifications page with one key.
+// X Keys: follow people on X with one key.
 //
-// - w   follow the person in the current notification: the one X's own j/k
-//       selected, or the face/name under the mouse if you moved it last.
+// - w   follow the person in the current row (a notification, someone in a
+//       followers list, a post's author): the row X's own j/k selected, or the
+//       face/name under the mouse if you moved it last.
 //       In a group ("… and 14 others liked your post") each press follows the
 //       next person shown whom you don't follow yet.
 //
-// It never unfollows. Following goes through X's own hover card: open it, press
-// its "Follow @handle" button, close it. That works for every kind of
-// notification; likes and follows have no ••• menu.
+// It never unfollows. It presses X's own "Follow @handle" button: the one in the
+// row if there is one (followers lists), else the one in the person's hover
+// card, which it opens and closes again.
 //
 // X's class names are generated, so everything keys off roles, data attributes,
 // aria-labels and hrefs.
@@ -17,7 +18,6 @@
   window.__xKeys = true;
 
   const KEY = 'w';
-  const PAGE = /^\/notifications(\/|$)/;
   const CELL = 'main [data-navigation-stop]';
   const CARD_TIMEOUT = 3000; // X opens the card after ~600 ms, plus loading the profile
   const CONFIRM_TIMEOUT = 3000;
@@ -51,8 +51,8 @@
   // The handle a profile link points to ("/someone"), if it is one.
   const handleOf = (link) => (link && (link.getAttribute('href') || '').match(/^\/(\w{1,15})$/) || [])[1] || null;
 
-  // The people a notification is about: a post's author, or every face in a
-  // "liked / followed / reposted" row.
+  // The people a row is about: a post's author, the person in a followers list,
+  // or every face in a "liked / followed / reposted" notification.
   function peopleIn(cell) {
     const seen = new Map();
     for (const img of cell.querySelectorAll('a[href] img[alt^="@"]')) {
@@ -111,11 +111,13 @@
 
   // → 'followed' | 'already' | 'unconfirmed' | 'nocard' | 'dry'
   async function follow({ handle, el }) {
+    const find = () => followedButton(handle) || followButton(handle);
+    let btn = find();
+    const viaCard = !btn;
     try {
-      let btn = null;
       for (let i = 0; i < 2 && !btn; i++) {
         mouse(el, true);
-        btn = await until(() => followedButton(handle) || followButton(handle), CARD_TIMEOUT);
+        btn = await until(find, CARD_TIMEOUT);
         if (!btn) mouse(el, false);
       }
       if (!btn) return 'nocard';
@@ -133,7 +135,7 @@
       following.add(handle);
       return 'followed';
     } finally {
-      mouse(el, false);
+      if (viaCard) mouse(el, false);
     }
   }
 
@@ -176,7 +178,7 @@
   document.addEventListener(
     'keydown',
     (e) => {
-      const mine = e.key === KEY && !e.metaKey && !e.ctrlKey && !e.altKey && PAGE.test(location.pathname);
+      const mine = e.key === KEY && !e.metaKey && !e.ctrlKey && !e.altKey;
       if (!mine) {
         if (e.isTrusted) hovered = null; // the keyboard is in charge now
         return;
@@ -186,7 +188,7 @@
       e.stopImmediatePropagation();
       if (e.repeat) return; // holding the key must not follow a whole row
       const people = target();
-      if (!people) return toast('Pick a notification first: j / k, or point at it');
+      if (!people) return toast('Pick someone first: j / k, or point at them');
       if (!people.length) return toast('Nobody to follow in this one');
       queue = queue.then(() => run(people)).catch((err) => {
         console.error('[X Keys]', err);

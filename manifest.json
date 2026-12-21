@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "X Keys",
-  "version": "0.1.0",
-  "description": "Follow someone from X's notifications with one key: j/k to a notification, w to follow.",
+  "version": "0.2.0",
+  "description": "Follow someone on X with one key: j/k to a notification, follower or post, w to follow.",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "X Keys", "default_popup": "popup.html" },
   "content_scripts": [
