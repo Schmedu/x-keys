@@ -108,8 +108,8 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | 17 | `e` on the post under the mouse | 🟡 |
 | 18 | `a` turns the sound of the selected post's video on, and off again; with no video there, of the one playing on screen | ✅ (selected post, installed extension; the fallback only with the code run in the page) |
 | 19 | `c` goes to the person's profile, in the same tab; in a group, the first one shown | ✅ (post and mention; group not tried) |
-| 20 | `shift`+`c` opens the profile in a new tab, in front; the list stays where it was | 🟡 |
-| 21 | the extension reloads itself after a version bump | 🟡 |
+| 20 | `shift`+`c` opens the profile in a new tab, in front; the list stays where it was | ✅ (selected row, and row under the mouse) |
+| 21 | the extension reloads itself after a version bump | ✅ |
 
 ---
 
@@ -150,7 +150,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 ## 7. Verification owed
 
-- `w`, `q`, `e` in the installed 0.4.0 (`a` and `c` were seen working there with real key presses).
+- `w`, `q`, `e` in the installed version (`a`, `c` and `shift`+`c` were seen working there with real key presses).
 - `c` on a group notification and on a face under the mouse; `a` in a post with several videos.
 - Search results and post pages: same markup, not tried.
 - A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
