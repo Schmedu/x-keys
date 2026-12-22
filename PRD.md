@@ -5,7 +5,7 @@ A Chrome extension (Manifest V3) for following and unfollowing people on X and o
 X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), private on GitHub: `Schmedu/x-keys`
-- **Last updated:** 2026-12-21 · full history in [§ Changelog](#changelog)
+- **Last updated:** 2026-12-22 · full history in [§ Changelog](#changelog)
 - **Build:** none: plain JS/CSS, no bundler. Icons come from `icons/icon.svg`
   (`for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/$s.png; done`).
 - **Test:** no automated suite. Manual check on x.com/notifications and /followers. For a test that
@@ -14,7 +14,8 @@ X's own shortcuts and **Vimium C**.
   only marked (`data-xk-would-click`) and a toast says who it would have been; for
   unfollow, X's question is opened and answered with Cancel.
 - **Run:** `chrome://extensions` → Developer mode → **Load unpacked** → this folder.
-  After changing code: the reload arrow on the extension's card, then reload X.
+  After changing code: bump `version` in `manifest.json`, then reload X twice (the first load
+  makes the extension reload itself, the second gets the new code).
 - **Deploy:** none; unpacked in Eddie's Chrome.
 
 ---
@@ -53,6 +54,7 @@ from the notifications means a mouse trip per person.
 | `manifest.json` | MV3, one content script on `https://x.com/*`, no permissions |
 | `content.js` | everything: who is meant, opening the card, pressing Follow, the key |
 | `content.css` | the toast |
+| `background.js` | reloads the extension when the version in the folder differs from the running one; asked on every page load of X |
 | `popup.html` | toolbar popup listing the keys |
 | `video/` | the demo video: `record.sh` plays `content.js` on a stand-in for X's notifications page and records `x-keys-demo.mp4`. The people are invented (handles checked as unused on 2026-12-21), avatars are DiceBear "notionists" (CC0) |
 
@@ -106,6 +108,8 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | 17 | `e` on the post under the mouse | 🟡 |
 | 18 | `a` turns the sound of the selected post's video on, and off again; with no video there, of the one playing on screen | ✅ (selected post, installed extension; the fallback only with the code run in the page) |
 | 19 | `c` goes to the person's profile, in the same tab; in a group, the first one shown | ✅ (post and mention; group not tried) |
+| 20 | `shift`+`c` opens the profile in a new tab, in front; the list stays where it was | 🟡 |
+| 21 | the extension reloads itself after a version bump | 🟡 |
 
 ---
 
@@ -119,6 +123,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | `e` | same | open "Show more" |
 | `a` | same, or any playing video | sound on / off |
 | `c` | same as `w` | go to the profile |
+| `shift`+`c` | same | profile in a new tab |
 
 ---
 
@@ -139,7 +144,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 | # | Idea | Status |
 |---|------|--------|
-| 1 | A self-reload, so a code change doesn't need the arrow in `chrome://extensions` | 💡 |
+| – | nothing open | |
 
 ---
 
@@ -156,6 +161,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 ## Changelog
 
+- 2026-12-22 — 0.5.0: `shift`+`c` opens the profile in a new tab; the extension reloads itself after a version bump.
 - 2026-12-21 — 0.4.0: `a` switches a video's sound on / off, `c` goes to the person's profile.
 - 2026-12-21 — 0.3.1: long toasts stay on one line in narrow windows; demo video in `video/`.
 - 2026-12-21 — 0.3.0: `q` unfollows, `e` opens "Show more"; keys are now really ignored while one of X's dialogs is open.

@@ -11,6 +11,7 @@ and timelines.
 | `e` | open "Show more" in the post |
 | `a` | sound of the post's video on / off |
 | `c` | go to the person's profile |
+| `shift`+`c` | open the profile in a new tab |
 
 Or point at a face with the mouse and press `w`. In a group ("… and 14 others
 liked your post"), each `w` follows the next person shown whom you don't

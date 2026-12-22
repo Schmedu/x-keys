@@ -12,6 +12,7 @@
 // - a   sound of the current post's video on / off; if it has none, of the video
 //       that is playing.
 // - c   go to that person's profile; in a group, the first one shown.
+// - C   (shift+c) the same in a new tab.
 //
 // Following presses X's own "Follow @handle" button: the one in the row if there is one
 // (followers lists), else the one in the person's hover card, which it opens and
@@ -24,11 +25,15 @@
   if (window.__xKeys) return; // injected twice (e.g. by a test harness)
   window.__xKeys = true;
 
+  // Lets background.js check for a newer version; not there in the demo video.
+  if (window.chrome && chrome.runtime && chrome.runtime.id) chrome.runtime.sendMessage('loaded').catch(() => {});
+
   const FOLLOW_KEY = 'w';
   const UNFOLLOW_KEY = 'q';
   const EXPAND_KEY = 'e';
   const SOUND_KEY = 'a';
   const PROFILE_KEY = 'c';
+  const PROFILE_TAB_KEY = 'C';
   const MORE_TEXT = /^(show more|mehr anzeigen)$/i;
   const SOUND_LABEL = /^(un)?mute$/i;
   const CELL = 'main [data-navigation-stop]';
@@ -273,11 +278,12 @@
   // ---------- profile
 
   // X's own link, so it opens in place and "back" returns to the same spot.
-  function openProfile() {
+  function openProfile(newTab) {
     const people = target();
     if (!people) return toast('Pick someone first: j / k, or point at them');
     if (!people.length) return toast('Nobody in this one');
-    people[0].el.click();
+    if (newTab) window.open(people[0].el.href, '_blank', 'noopener');
+    else people[0].el.click();
   }
 
   // ---------- keys
@@ -299,7 +305,8 @@
     [UNFOLLOW_KEY]: () => withPeople(unfollow),
     [EXPAND_KEY]: expand,
     [SOUND_KEY]: toggleSound,
-    [PROFILE_KEY]: openProfile,
+    [PROFILE_KEY]: () => openProfile(false),
+    [PROFILE_TAB_KEY]: () => openProfile(true),
   };
 
   const typing = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
@@ -313,6 +320,7 @@
   document.addEventListener(
     'keydown',
     (e) => {
+      if (e.key === 'Shift') return; // on its way to shift+c: the mouse still counts
       const action = KEYS[e.key];
       const second = Date.now() - afterG < 1000;
       afterG = e.key === 'g' ? Date.now() : 0;
