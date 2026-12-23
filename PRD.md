@@ -1,11 +1,12 @@
 # X Keys — Product Requirements Document
 
 A Chrome extension (Manifest V3) for following and unfollowing people on X and opening
-"Show more", switching a video's sound and going to a profile, with one key each, from the notifications, a followers list or a timeline. Sibling of LinkedIn Keys; sits next to
+"Show more", switching a video's sound and going to a profile, with one key each, from the notifications, a followers list or a timeline. A badge on each face shows whether you
+follow that person already. Sibling of LinkedIn Keys; sits next to
 X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), private on GitHub: `Schmedu/x-keys`
-- **Last updated:** 2026-12-22 · full history in [§ Changelog](#changelog)
+- **Last updated:** 2026-12-23 · full history in [§ Changelog](#changelog)
 - **Build:** none: plain JS/CSS, no bundler. Icons come from `icons/icon.svg`
   (`for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/$s.png; done`).
 - **Test:** no automated suite. Manual check on x.com/notifications and /followers. For a test that
@@ -38,12 +39,13 @@ from the notifications means a mouse trip per person.
 
 **Goals**
 - `j`/`k` to a notification, a follower or a post, one key to follow. No profile page, no mouse.
+- See whom you already follow before pressing anything.
 - Never follow or unfollow the wrong person.
 - No change to Vimium C or X's own keys.
 
 **Non-goals**
 - Following in bulk or on a timer. One key press follows or unfollows at most one person.
-- X's private API. It only presses X's own button.
+- X's private API. It only presses X's own button and reads what X has loaded already.
 
 ---
 
@@ -51,9 +53,10 @@ from the notifications means a mouse trip per person.
 
 | File | Role |
 |------|------|
-| `manifest.json` | MV3, one content script on `https://x.com/*`, no permissions |
-| `content.js` | everything: who is meant, opening the card, pressing Follow, the key |
-| `content.css` | the toast |
+| `manifest.json` | MV3, two content scripts on `https://x.com/*`, no permissions |
+| `content.js` | the keys: who is meant, opening the card, pressing Follow |
+| `marks.js` | whether you follow each person shown; runs in the page's own world, sets `data-xk-follows` on the face's link |
+| `content.css` | the toast and the badges |
 | `background.js` | reloads the extension when the version in the folder differs from the running one; asked on every page load of X |
 | `popup.html` | toolbar popup listing the keys |
 | `video/` | the demo video: `record.sh` plays `content.js` on a stand-in for X's notifications page and records `x-keys-demo.mp4`. The people are invented (handles checked as unused on 2026-12-21), avatars are DiceBear "notionists" (CC0) |
@@ -64,6 +67,15 @@ The key works on every x.com page where X's `j`/`k` select something.
 have it in the row), it presses that one at once. Otherwise it uses the hover card every
 face has: it sends the face the events of a real mouse, waits for the card (X's delay is
 about 0.6 s), presses the button and closes the card.
+
+**How it knows whom you follow.** X keeps everything it has loaded in a Relay store behind its
+React components. `marks.js` walks up from a face to its user id, reads that record and only
+uses it if its handle is the one in the link. `is_following` (loaded with the hover card,
+what X's button goes by) wins over `relationship_perspectives.following` (comes with posts).
+Like and follow notifications bring neither, so everyone seen as followed is remembered, per
+account, in x.com's `localStorage` (`xk-following:<your handle>`). Only "followed" is
+remembered: a remembered "not followed" would be wrong after every follow on the phone. It sends
+no requests.
 
 **Finding things on X.** X rebuilt its web app in late 2026: class names are generated and
 nearly all `data-testid`s are gone. Anchors used:
@@ -77,6 +89,8 @@ nearly all `data-testid`s are gone. Anchors used:
 | already followed | `button[aria-label="Unfollow @handle"]` |
 | the unfollow question | `[role=dialog]` whose text starts with "Unfollow @handle?", its buttons by text ("Unfollow", "Cancel"); it has no `aria-modal` |
 | Show more | `button` in the row whose text is "Show more" |
+| follow state | React fiber (`__reactFiber$…`) of the face's link → `user.__id` → Relay store, found via the context value with an `environment` |
+| your own handle | `a[aria-label="Profile"]` |
 | video sound | `button[aria-label="Mute"]` / `"Unmute"` around the `video`; missing until the video has played, then `video.muted` is set directly |
 
 **Why `w`, `q`, `e`, `a`, `c`.** Vimium C passes only `? j k l n r` through on X, so its own keys (`f`
@@ -110,6 +124,10 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | 19 | `c` goes to the person's profile, in the same tab; in a group, the first one shown | ✅ (post and mention; group not tried) |
 | 20 | `shift`+`c` opens the profile in a new tab, in front; the list stays where it was | ✅ (selected row, and row under the mouse) |
 | 21 | the extension reloads itself after a version bump | ✅ |
+| 22 | badge on each face: green ✓ = you follow them, grey + = you don't | ✅ (home timeline, replies in notifications) |
+| 23 | like / follow notifications: ✓ from memory, + once their card was open; no badge = not seen as followed so far | ✅ |
+| 24 | the badge changes right after a follow or unfollow | 🟡 (seen with the change made only in the page's own data, both ways) |
+| 25 | no badge on yourself, nor where the row has its own Follow button | ✅ |
 
 ---
 
@@ -135,6 +153,11 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
   first time; after that they are skipped at once.
 - **Quoted posts are rows of their own** (X's `j`/`k` stop there too): with the quote
   selected or under the mouse, the keys act on the quote, not on the post around it.
+- **No badge in a like / follow notification** means X hasn't said and the person was never seen as
+  followed. After following many people on the phone, scroll through your Following list once and
+  they all have their ✓.
+- **An unfollow on the phone** leaves the remembered ✓ until X shows that person's state again.
+- **Quoted posts have no badge** (their face links to the post, not to a person).
 - **English UI assumed** (button labels "Follow @…", "Unfollow @…").
 - **X redesigns** can move any anchor in §2.
 
@@ -154,13 +177,14 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 - `c` on a group notification and on a face under the mouse; `a` in a post with several videos.
 - Search results and post pages: same markup, not tried.
 - A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
-  "Unfollowed @…", the profile shows it.
+  "Unfollowed @…", the profile shows it, the badge changes.
 - A protected account: what the button says after a follow request.
 
 ---
 
 ## Changelog
 
+- 2026-12-23 — 0.6.1: a badge on each face shows whether you follow the person (✓ / +).
 - 2026-12-22 — 0.5.0: `shift`+`c` opens the profile in a new tab; the extension reloads itself after a version bump.
 - 2026-12-21 — 0.4.0: `a` switches a video's sound on / off, `c` goes to the person's profile.
 - 2026-12-21 — 0.3.1: long toasts stay on one line in narrow windows; demo video in `video/`.

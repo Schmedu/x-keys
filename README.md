@@ -17,6 +17,10 @@ Or point at a face with the mouse and press `w`. In a group ("… and 14 others
 liked your post"), each `w` follows the next person shown whom you don't
 follow yet; `q` there needs the mouse on a face.
 
+Every face carries a badge: a green ✓ if you follow the person, a grey + if you don't.
+In like and follow notifications X doesn't say, so there it shows the ✓ for everyone seen as
+followed before (scroll through your Following list once to fill it) and otherwise nothing.
+
 **Install:** `chrome://extensions` → Developer mode → Load unpacked → this folder, then reload X.
 
 Details, status and known issues: [PRD.md](PRD.md).
