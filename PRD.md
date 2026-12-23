@@ -46,7 +46,8 @@ from the notifications means a mouse trip per person.
 
 **Non-goals**
 - Following in bulk or on a timer. One key press follows or unfollows at most one person.
-- X's private API. It only presses X's own button and reads what X has loaded already.
+- X's private API. It only presses X's own button and works with what X has loaded already
+  (the age filter takes posts out of that, in the page only).
 
 ---
 
@@ -57,7 +58,7 @@ from the notifications means a mouse trip per person.
 | `manifest.json` | MV3, content scripts on `https://x.com/*`, no permissions |
 | `content.js` | the keys: who is meant, opening the card, pressing Follow |
 | `marks.js` | whether you follow each person shown; runs in the page's own world, sets `data-xk-follows` on the face's link |
-| `age.js` | the age filter of Home › For you: its buttons, collapsing old posts, when to stop loading; `content.js` calls it for `shift`+`a` |
+| `age.js` | the age filter of Home › For you: its buttons, taking old posts out of X's feed data, when to stop loading; runs in the page's own world from `document_start`. `shift`+`a` in `content.js` presses its next button |
 | `content.css` | the toast, the badges, the age filter |
 | `background.js` | reloads the extension when the version in the folder differs from the running one; asked on every page load of X |
 | `popup.html` | toolbar popup listing the keys |
@@ -80,13 +81,21 @@ remembered: a remembered "not followed" would be wrong after every follow on the
 no requests.
 
 **How the age filter works.** A post's id contains the time it was posted (`id >> 22`, plus
-1288834974657 ms), so the age needs no request. Old rows are collapsed to no height in the
-moment X adds them, before they are painted; X's list then closes up and loads more by
-itself, as it would on scrolling. After 150 old posts in a row a notice as tall as the screen
-takes the next row's place, which stops the loading until "Keep looking". Collapsed rows lose their
-`data-navigation-stop` (kept in `data-xk-stop`), or X's `j`/`k` would stop at each of them.
-A row is judged once, so nothing vanishes while you read it. The choice is kept in x.com's
-`localStorage` (`xk-max-age`).
+1288834974657 ms), so the age needs no request. `age.js` wraps the `publish` of X's Relay
+store and takes old posts out of the `entries` of the "For you" record (id ends in
+`:__home_timeline_urt_urt`) before X draws them. X's list, loading, scrolling and `j`/`k` then only
+know the posts that are left. Details that matter:
+- X loads the next page only if the last one changed the number of rows, and with no rows it says "No posts
+  yet" and stops. So one or two old posts stay in at the end, shown as "Looking for more…" and `inert`,
+  so that no key can act on the post behind.
+- After 6 loads in a row without a fresh post it sets X's own `is_terminated_at_bottom` and shows "Keep looking".
+- While a filter is on, the store's cleanup is paused (`holdGC`), or the posts taken out would be gone when the
+  filter is switched off.
+- A post that was let through stays, also when it gets too old meanwhile.
+- The choice is kept in x.com's `localStorage` (`xk-max-age`).
+
+Hiding the rows instead (0.7.1) doesn't work: X measures them, loads about once a second without end,
+reorders its list meanwhile, and `j`/`k` get stuck.
 
 **Finding things on X.** X rebuilt its web app in late 2026: class names are generated and
 nearly all `data-testid`s are gone. Anchors used:
@@ -101,7 +110,8 @@ nearly all `data-testid`s are gone. Anchors used:
 | the unfollow question | `[role=dialog]` whose text starts with "Unfollow @handle?", its buttons by text ("Unfollow", "Cancel"); it has no `aria-modal` |
 | Show more | `button` in the row whose text is "Show more" |
 | follow state | React fiber (`__reactFiber$…`) of the face's link → `user.__id` → Relay store, found via the context value with an `environment` |
-| a row of the feed | `main ul[data-virtualized] > li[data-key]`; its posts: `[role=article][data-href*="/status/<id>"]` (a quoted post has no `data-href`) |
+| a row of the feed | `main ul[data-virtualized] > li[data-key]`, the key is the `entry_id` (`tweet-<id>`, `home-conversation-<id>`); X uses the `li` again for other rows |
+| X's store | the `environment` in a context value above `main` in the React tree |
 | "For you" | on `/home` the first `[role=tab]` in the `header`, open when `aria-selected="true"` |
 | your own handle | `a[aria-label="Profile"]` |
 | video sound | `button[aria-label="Mute"]` / `"Unmute"` around the `video`; missing until the video has played, then `video.muted` is set directly |
@@ -144,8 +154,8 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | 26 | Home › For you: buttons "Any age / 1h / 2h / 5h" above the feed; older posts are gone, also a conversation whose first post is older | ✅ |
 | 27 | `shift`+`a` steps through the same choices; the tab says "For you · 2h" while it is on | ✅ |
 | 28 | the choice survives a reload; the other Home tabs are never filtered | ✅ |
-| 29 | `j`/`k` skip the collapsed posts | ✅ |
-| 30 | after 150 old posts in a row it stops loading and offers "Keep looking" | ✅ (seen with the limit set to 12) |
+| 29 | X's own `j`/`k` go from one shown post to the next, also while X is loading | ✅ (5h: 45 presses, 45 steps, none missed) |
+| 30 | after 6 loads without a fresh post it stops and offers "Keep looking" | ✅ |
 
 ---
 
@@ -178,7 +188,8 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 - **An unfollow on the phone** leaves the remembered ✓ until X shows that person's state again.
 - **1h leaves little:** on 2026-12-23 about 3 of 124 posts in "For you" were that fresh, 15 of 145 at 2h,
   26 of 82 at 5h. X loads more to fill the screen, so a short age means more loading.
-- **Rows that aren't posts** (suggestions between the posts) stay when the filter is on.
+- **Suggestions and trends** between the posts are left out too while a filter is on.
+- **Deep in the feed X has little new:** after about 120 posts each load brings only a few, so at 1h the end comes soon.
 - **Quoted posts have no badge** (their face links to the post, not to a person).
 - **English UI assumed** (button labels "Follow @…", "Unfollow @…").
 - **X redesigns** can move any anchor in §2.
@@ -207,6 +218,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 ## Changelog
 
+- 2026-12-23 — 0.7.10: with the age filter on, `j`/`k` work again and X no longer loads without end: old posts are now taken out of X's feed data instead of being hidden.
 - 2026-12-23 — 0.7.1: Home › For you can show only posts up to 1, 2 or 5 hours old (buttons above the feed, or `shift`+`a`).
 - 2026-12-23 — 0.6.1: a badge on each face shows whether you follow the person (✓ / +).
 - 2026-12-22 — 0.5.0: `shift`+`c` opens the profile in a new tab; the extension reloads itself after a version bump.

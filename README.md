@@ -23,7 +23,7 @@ In like and follow notifications X doesn't say, so there it shows the ✓ for ev
 followed before (scroll through your Following list once to fill it) and otherwise nothing.
 
 **Only fresh posts:** above "For you" there are buttons for posts up to 1, 2 or 5 hours old. The tab
-says which one is on. After 150 old posts in a row it stops and asks before loading more.
+says which one is on. When X has nothing fresh any more it stops and offers to keep looking.
 
 **Install:** `chrome://extensions` → Developer mode → Load unpacked → this folder, then reload X.
 

@@ -288,6 +288,17 @@
     else people[0].el.click();
   }
 
+  // ---------- age of posts
+
+  // Presses the next of age.js's buttons, which are only there in Home > "For you".
+  function nextAge() {
+    const choices = [...document.querySelectorAll('.xk-ages button')];
+    if (!choices.length) return toast('Only in Home › For you');
+    const next = choices[(choices.findIndex((b) => b.getAttribute('aria-pressed') === 'true') + 1) % choices.length];
+    next.click();
+    toast(next === choices[0] ? 'For you: any age' : `For you: up to ${next.textContent} old`);
+  }
+
   // ---------- keys
 
   // One at a time: a second press while a card is still open waits its turn.
@@ -309,7 +320,7 @@
     [SOUND_KEY]: toggleSound,
     [PROFILE_KEY]: () => openProfile(false),
     [PROFILE_TAB_KEY]: () => openProfile(true),
-    [AGE_KEY]: () => window.__xKeysAge && toast(window.__xKeysAge.next()),
+    [AGE_KEY]: nextAge,
   };
 
   const typing = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
