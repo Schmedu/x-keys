@@ -2,7 +2,7 @@
 
 A Chrome extension (Manifest V3) for following and unfollowing people on X and opening
 "Show more", switching a video's sound and going to a profile, with one key each, from the notifications, a followers list or a timeline. A badge on each face shows whether you
-follow that person already. Sibling of LinkedIn Keys; sits next to
+follow that person already, and Home can be limited to posts up to 1, 2 or 5 hours old. Sibling of LinkedIn Keys; sits next to
 X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), private on GitHub: `Schmedu/x-keys`
@@ -40,6 +40,7 @@ from the notifications means a mouse trip per person.
 **Goals**
 - `j`/`k` to a notification, a follower or a post, one key to follow. No profile page, no mouse.
 - See whom you already follow before pressing anything.
+- See only fresh posts in "For you", where a reply still gets read.
 - Never follow or unfollow the wrong person.
 - No change to Vimium C or X's own keys.
 
@@ -53,10 +54,11 @@ from the notifications means a mouse trip per person.
 
 | File | Role |
 |------|------|
-| `manifest.json` | MV3, two content scripts on `https://x.com/*`, no permissions |
+| `manifest.json` | MV3, content scripts on `https://x.com/*`, no permissions |
 | `content.js` | the keys: who is meant, opening the card, pressing Follow |
 | `marks.js` | whether you follow each person shown; runs in the page's own world, sets `data-xk-follows` on the face's link |
-| `content.css` | the toast and the badges |
+| `age.js` | the age filter of Home › For you: its buttons, collapsing old posts, when to stop loading; `content.js` calls it for `shift`+`a` |
+| `content.css` | the toast, the badges, the age filter |
 | `background.js` | reloads the extension when the version in the folder differs from the running one; asked on every page load of X |
 | `popup.html` | toolbar popup listing the keys |
 | `video/` | the demo video: `record.sh` plays `content.js` on a stand-in for X's notifications page and records `x-keys-demo.mp4`. The people are invented (handles checked as unused on 2026-12-21), avatars are DiceBear "notionists" (CC0) |
@@ -77,6 +79,15 @@ account, in x.com's `localStorage` (`xk-following:<your handle>`). Only "followe
 remembered: a remembered "not followed" would be wrong after every follow on the phone. It sends
 no requests.
 
+**How the age filter works.** A post's id contains the time it was posted (`id >> 22`, plus
+1288834974657 ms), so the age needs no request. Old rows are collapsed to no height in the
+moment X adds them, before they are painted; X's list then closes up and loads more by
+itself, as it would on scrolling. After 150 old posts in a row a notice as tall as the screen
+takes the next row's place, which stops the loading until "Keep looking". Collapsed rows lose their
+`data-navigation-stop` (kept in `data-xk-stop`), or X's `j`/`k` would stop at each of them.
+A row is judged once, so nothing vanishes while you read it. The choice is kept in x.com's
+`localStorage` (`xk-max-age`).
+
 **Finding things on X.** X rebuilt its web app in late 2026: class names are generated and
 nearly all `data-testid`s are gone. Anchors used:
 
@@ -90,6 +101,8 @@ nearly all `data-testid`s are gone. Anchors used:
 | the unfollow question | `[role=dialog]` whose text starts with "Unfollow @handle?", its buttons by text ("Unfollow", "Cancel"); it has no `aria-modal` |
 | Show more | `button` in the row whose text is "Show more" |
 | follow state | React fiber (`__reactFiber$…`) of the face's link → `user.__id` → Relay store, found via the context value with an `environment` |
+| a row of the feed | `main ul[data-virtualized] > li[data-key]`; its posts: `[role=article][data-href*="/status/<id>"]` (a quoted post has no `data-href`) |
+| "For you" | on `/home` the first `[role=tab]` in the `header`, open when `aria-selected="true"` |
 | your own handle | `a[aria-label="Profile"]` |
 | video sound | `button[aria-label="Mute"]` / `"Unmute"` around the `video`; missing until the video has played, then `video.muted` is set directly |
 
@@ -128,6 +141,11 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | 23 | like / follow notifications: ✓ from memory, + once their card was open; no badge = not seen as followed so far | ✅ |
 | 24 | the badge changes right after a follow or unfollow | 🟡 (seen with the change made only in the page's own data, both ways) |
 | 25 | no badge on yourself, nor where the row has its own Follow button | ✅ |
+| 26 | Home › For you: buttons "Any age / 1h / 2h / 5h" above the feed; older posts are gone, also a conversation whose first post is older | ✅ |
+| 27 | `shift`+`a` steps through the same choices; the tab says "For you · 2h" while it is on | ✅ |
+| 28 | the choice survives a reload; the other Home tabs are never filtered | ✅ |
+| 29 | `j`/`k` skip the collapsed posts | ✅ |
+| 30 | after 150 old posts in a row it stops loading and offers "Keep looking" | ✅ (seen with the limit set to 12) |
 
 ---
 
@@ -142,6 +160,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | `a` | same, or any playing video | sound on / off |
 | `c` | same as `w` | go to the profile |
 | `shift`+`c` | same | profile in a new tab |
+| `shift`+`a` | Home › For you | posts up to 1h / 2h / 5h old / any age |
 
 ---
 
@@ -157,6 +176,9 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
   followed. After following many people on the phone, scroll through your Following list once and
   they all have their ✓.
 - **An unfollow on the phone** leaves the remembered ✓ until X shows that person's state again.
+- **1h leaves little:** on 2026-12-23 about 3 of 124 posts in "For you" were that fresh, 15 of 145 at 2h,
+  26 of 82 at 5h. X loads more to fill the screen, so a short age means more loading.
+- **Rows that aren't posts** (suggestions between the posts) stay when the filter is on.
 - **Quoted posts have no badge** (their face links to the post, not to a person).
 - **English UI assumed** (button labels "Follow @…", "Unfollow @…").
 - **X redesigns** can move any anchor in §2.
@@ -175,6 +197,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 - `w`, `q`, `e` in the installed version (`a`, `c` and `shift`+`c` were seen working there with real key presses).
 - `c` on a group notification and on a face under the mouse; `a` in a post with several videos.
+- The age filter over a long session, and with "Show … posts" pressed while it is on.
 - Search results and post pages: same markup, not tried.
 - A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
   "Unfollowed @…", the profile shows it, the badge changes.
@@ -184,6 +207,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 ## Changelog
 
+- 2026-12-23 — 0.7.1: Home › For you can show only posts up to 1, 2 or 5 hours old (buttons above the feed, or `shift`+`a`).
 - 2026-12-23 — 0.6.1: a badge on each face shows whether you follow the person (✓ / +).
 - 2026-12-22 — 0.5.0: `shift`+`c` opens the profile in a new tab; the extension reloads itself after a version bump.
 - 2026-12-21 — 0.4.0: `a` switches a video's sound on / off, `c` goes to the person's profile.

@@ -13,6 +13,7 @@
 //       that is playing.
 // - c   go to that person's profile; in a group, the first one shown.
 // - C   (shift+c) the same in a new tab.
+// - A   (shift+a) in Home > "For you": only posts up to 1h, 2h, 5h old, any age (age.js).
 //
 // Following presses X's own "Follow @handle" button: the one in the row if there is one
 // (followers lists), else the one in the person's hover card, which it opens and
@@ -34,6 +35,7 @@
   const SOUND_KEY = 'a';
   const PROFILE_KEY = 'c';
   const PROFILE_TAB_KEY = 'C';
+  const AGE_KEY = 'A';
   const MORE_TEXT = /^(show more|mehr anzeigen)$/i;
   const SOUND_LABEL = /^(un)?mute$/i;
   const CELL = 'main [data-navigation-stop]';
@@ -307,6 +309,7 @@
     [SOUND_KEY]: toggleSound,
     [PROFILE_KEY]: () => openProfile(false),
     [PROFILE_TAB_KEY]: () => openProfile(true),
+    [AGE_KEY]: () => window.__xKeysAge && toast(window.__xKeysAge.next()),
   };
 
   const typing = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
@@ -320,7 +323,7 @@
   document.addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Shift') return; // on its way to shift+c: the mouse still counts
+      if (e.key === 'Shift') return; // on its way to shift+c / shift+a: the mouse still counts
       const action = KEYS[e.key];
       const second = Date.now() - afterG < 1000;
       afterG = e.key === 'g' ? Date.now() : 0;
