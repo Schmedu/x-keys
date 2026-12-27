@@ -62,7 +62,7 @@ from the notifications means a mouse trip per person.
 | `content.css` | the toast, the badges, the age filter |
 | `background.js` | reloads the extension when the version in the folder differs from the running one; asked on every page load of X |
 | `popup.html` | toolbar popup listing the keys |
-| `video/` | the demo video: `record.sh` plays `content.js` on a stand-in for X's notifications page and records `x-keys-demo.mp4`. The people are invented (handles checked as unused on 2026-12-21), avatars are DiceBear "notionists" (CC0) |
+| `video/` | the demo video: `record.sh` plays `content.js` on a stand-in for X's notifications page and records `x-keys-demo.mp4`, and the GIF of it the README shows (`x-keys-demo.gif`). The people are invented (handles checked as unused on 2026-12-21), avatars are DiceBear "notionists" (CC0) |
 
 The key works on every x.com page where X's `j`/`k` select something.
 
