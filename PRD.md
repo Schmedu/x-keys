@@ -5,8 +5,9 @@ A Chrome extension (Manifest V3) for following and unfollowing people on X and o
 follow that person already, and Home can be limited to posts up to 1, 2 or 5 hours old. Sibling of LinkedIn Keys; sits next to
 X's own shortcuts and **Vimium C**.
 
-- **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), private on GitHub: `Schmedu/x-keys`
-- **Last updated:** 2026-12-23 · full history in [§ Changelog](#changelog)
+- **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), public on GitHub under the MIT license:
+  [`Schmedu/x-keys`](https://github.com/Schmedu/x-keys)
+- **Last updated:** 2026-12-27 · full history in [§ Changelog](#changelog)
 - **Build:** none: plain JS/CSS, no bundler. Icons come from `icons/icon.svg`
   (`for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/$s.png; done`).
 - **Test:** no automated suite. Manual check on x.com/notifications and /followers. For a test that
@@ -17,7 +18,8 @@ X's own shortcuts and **Vimium C**.
 - **Run:** `chrome://extensions` → Developer mode → **Load unpacked** → this folder.
   After changing code: bump `version` in `manifest.json`, then reload X twice (the first load
   makes the extension reload itself, the second gets the new code).
-- **Deploy:** none; unpacked in Eddie's Chrome.
+- **Deploy:** none; unpacked in Eddie's Chrome. Others clone or download the repo and load it
+  unpacked (steps in the README); pushing `main` is the release.
 
 ---
 
@@ -213,11 +215,13 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 - A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
   "Unfollowed @…", the profile shows it, the badge changes.
 - A protected account: what the button says after a follow request.
+- An install by someone else from the GitHub ZIP, following the README.
 
 ---
 
 ## Changelog
 
+- 2026-12-27 — Open source: public on GitHub under MIT; README for people installing it (steps, English-only note, demo GIF).
 - 2026-12-23 — 0.7.10: with the age filter on, `j`/`k` work again and X no longer loads without end: old posts are now taken out of X's feed data instead of being hidden.
 - 2026-12-23 — 0.7.1: Home › For you can show only posts up to 1, 2 or 5 hours old (buttons above the feed, or `shift`+`a`).
 - 2026-12-23 — 0.6.1: a badge on each face shows whether you follow the person (✓ / +).
