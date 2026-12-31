@@ -48,6 +48,18 @@
     return undefined;
   }
 
+  // Your own handle: from the link to your profile, or, where the screen is too narrow for X to
+  // show that link, from the user X's data says is logged in.
+  function myHandle(store) {
+    const link = document.querySelector('a[aria-label="Profile"]');
+    if (link) return handleOf(link);
+    const root = store.get('client:root') || {};
+    const at = (record, ...path) => path.reduce((r, field) => (r && r[field] && r[field].__ref ? store.get(r[field].__ref) : null), record);
+    const viewers = Object.keys(root).filter((key) => key.startsWith('viewer_v2'));
+    const me = at(root, 'retained_viewer_user', 'core') || viewers.map((key) => at(root, key, 'user_results', 'result', 'core')).find(Boolean);
+    return me && me.screen_name ? String(me.screen_name).toLowerCase() : '';
+  }
+
   // Who was seen as followed, per account of yours, shared by all tabs.
   const memoryKey = (me) => `xk-following:${me}`;
   function recall(me) {
@@ -67,8 +79,7 @@
     const links = [...document.querySelectorAll(FACE)].map((img) => img.closest('a')).filter(handleOf);
     const store = links.length && storeAbove(links[0]);
     if (!store) return;
-    const profile = document.querySelector('a[aria-label="Profile"]');
-    const me = profile ? handleOf(profile) : '';
+    const me = myHandle(store);
     const followed = me ? recall(me) : new Set();
     let changed = false;
     for (const link of links) {

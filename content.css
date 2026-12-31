@@ -18,6 +18,11 @@
 .xk-toast[data-shown] {
   opacity: 1;
 }
+@media (max-width: 500px) {
+  .xk-toast {
+    bottom: calc(env(safe-area-inset-bottom) + 104px); /* above X's bar at the bottom of a phone */
+  }
+}
 
 /* On a face: do you follow them? Set by marks.js; no attribute = X hasn't said.
    ::before, because X draws a ring with ::after. */

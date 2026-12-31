@@ -7,7 +7,7 @@ X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), public on GitHub under the MIT license:
   [`Schmedu/x-keys`](https://github.com/Schmedu/x-keys)
-- **Last updated:** 2026-12-27 · full history in [§ Changelog](#changelog)
+- **Last updated:** 2026-12-31 · full history in [§ Changelog](#changelog)
 - **Build:** none: plain JS/CSS, no bundler. Icons come from `icons/icon.svg`
   (`for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/$s.png; done`).
 - **Test:** no automated suite. Manual check on x.com/notifications and /followers. For a test that
@@ -62,6 +62,7 @@ from the notifications means a mouse trip per person.
 | `marks.js` | whether you follow each person shown; runs in the page's own world, sets `data-xk-follows` on the face's link |
 | `age.js` | the age filter of Home › For you: its buttons, taking old posts out of X's feed data, when to stop loading; runs in the page's own world from `document_start`. `shift`+`a` in `content.js` presses its next button |
 | `content.css` | the toast, the badges, the age filter |
+| `xk-follow`, `xk-unfollow` | DOM events for a phone, which has no keys: sent to a person's link, they do what `w` and `q` do for that person (`content.js`) |
 | `background.js` | reloads the extension when the version in the folder differs from the running one; asked on every page load of X |
 | `popup.html` | toolbar popup listing the keys |
 | `video/` | the demo video: `record.sh` plays `content.js` on a stand-in for X's notifications page and records `x-keys-demo.mp4`, and the GIF of it the README shows (`x-keys-demo.gif`). The people are invented (handles checked as unused on 2026-12-21), avatars are DiceBear "notionists" (CC0) |
@@ -115,7 +116,7 @@ nearly all `data-testid`s are gone. Anchors used:
 | a row of the feed | `main ul[data-virtualized] > li[data-key]`, the key is the `entry_id` (`tweet-<id>`, `home-conversation-<id>`); X uses the `li` again for other rows |
 | X's store | the `environment` in a context value above `main` in the React tree |
 | "For you" | on `/home` the first `[role=tab]` in the `header`, open when `aria-selected="true"` |
-| your own handle | `a[aria-label="Profile"]` |
+| your own handle | `a[aria-label="Profile"]`; at the width of a phone X leaves it out, then `retained_viewer_user` (or `viewer_v2…`) under `client:root` in the Relay store |
 | video sound | `button[aria-label="Mute"]` / `"Unmute"` around the `video`; missing until the video has played, then `video.muted` is set directly |
 
 **Why `w`, `q`, `e`, `a`, `c`.** Vimium C passes only `? j k l n r` through on X, so its own keys (`f`
@@ -221,6 +222,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 ## Changelog
 
+- 2026-12-31 — 0.8.0: ready for a phone (Perch, Eddie's iPhone app around the extension): `xk-follow` / `xk-unfollow` events on a person's link do what `w` / `q` do, your handle comes from X's own data where X shows no link to your profile, the toast sits above X's bottom bar, the popup explains touch and has a dark mode.
 - 2026-12-27 — Open source: public on GitHub under MIT; README for people installing it (steps, English-only note, demo GIF).
 - 2026-12-23 — 0.7.10: with the age filter on, `j`/`k` work again and X no longer loads without end: old posts are now taken out of X's feed data instead of being hidden.
 - 2026-12-23 — 0.7.1: Home › For you can show only posts up to 1, 2 or 5 hours old (buttons above the feed, or `shift`+`a`).

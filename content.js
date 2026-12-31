@@ -303,14 +303,18 @@
 
   // One at a time: a second press while a card is still open waits its turn.
   let queue = Promise.resolve();
-  function withPeople(act) {
-    const people = target(); // now, not when its turn comes: j/k may have moved on
-    if (!people) return toast('Pick someone first: j / k, or point at them');
-    if (!people.length) return toast('Nobody in this one');
+  function enqueue(people, act) {
     queue = queue.then(() => run(people, act)).catch((err) => {
       console.error('[X Keys]', err);
       toast('Something went wrong, see the console');
     });
+  }
+
+  function withPeople(act) {
+    const people = target(); // now, not when its turn comes: j/k may have moved on
+    if (!people) return toast('Pick someone first: j / k, or point at them');
+    if (!people.length) return toast('Nobody in this one');
+    enqueue(people, act);
   }
 
   const KEYS = {
@@ -322,6 +326,16 @@
     [PROFILE_TAB_KEY]: () => openProfile(true),
     [AGE_KEY]: nextAge,
   };
+
+  // For a phone, which has no keys: Perch, the iPhone app around this extension, sends one of these to
+  // the link of the person whose face or name was held. Same way, same checks as w and q.
+  for (const [type, act] of [['xk-follow', follow], ['xk-unfollow', unfollow]]) {
+    document.addEventListener(type, (e) => {
+      const link = e.target.closest && e.target.closest('a[href]');
+      const handle = handleOf(link);
+      if (handle) enqueue([{ handle, el: link }], act);
+    });
+  }
 
   const typing = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
   const dialogOpen = () =>

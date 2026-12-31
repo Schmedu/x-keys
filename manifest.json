@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X Keys",
-  "version": "0.7.10",
+  "version": "0.8.0",
   "description": "One key each on X: w follows, q unfollows, e opens \"Show more\", a toggles sound, c opens the profile (shift+c: new tab). j/k picks the row. A badge on each face shows whether you follow them. Home can show only posts up to 1, 2 or 5 hours old (shift+a).",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "X Keys", "default_popup": "popup.html" },
