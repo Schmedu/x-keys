@@ -18,12 +18,14 @@ The people in the demo are made up. Full-size video: [video/x-keys-demo.mp4](vid
 | `a` | sound of the post's video on / off |
 | `c` | go to the person's profile |
 | `shift`+`c` | open the profile in a new tab |
+| `,` | show the person's card (bio, following and follower counts); again to close it |
 | `shift`+`a` | in Home › For you: only posts up to 1h / 2h / 5h old, or any age |
 
 The keys work in notifications, followers and following lists, and timelines: anywhere
 X's `j` / `k` select a row. You can also point at a face with the mouse and press `w`.
 In a group ("… and 14 others liked your post"), each `w` follows the next person shown
-whom you don't follow yet; `q` there needs the mouse on a face.
+whom you don't follow yet; `q` there needs the mouse on a face. Each `,` shows the next
+person's card, and `w`, `q` and `c` then mean the person on the card.
 
 Faces get a badge: a green ✓ if you follow the person, a grey + if you don't. Like and
 follow notifications don't say, so there the ✓ shows for people X Keys has seen you

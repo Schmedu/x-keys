@@ -7,7 +7,7 @@ X's own shortcuts and **Vimium C**.
 
 - **Repo:** `~/WebStormProjects/x-keys` (git, branch `main`), public on GitHub under the MIT license:
   [`Schmedu/x-keys`](https://github.com/Schmedu/x-keys)
-- **Last updated:** 2026-12-31 · full history in [§ Changelog](#changelog)
+- **Last updated:** 2027-01-01 · full history in [§ Changelog](#changelog)
 - **Build:** none: plain JS/CSS, no bundler. Icons come from `icons/icon.svg`
   (`for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/$s.png; done`).
 - **Test:** no automated suite. Manual check on x.com/notifications and /followers. For a test that
@@ -74,6 +74,11 @@ have it in the row), it presses that one at once. Otherwise it uses the hover ca
 face has: it sends the face the events of a real mouse, waits for the card (X's delay is
 about 0.6 s), presses the button and closes the card.
 
+**How `,` shows the card.** The same mouse events open X's hover card and it stays open. X loads the follower
+counts only with that card, one request per person (limit seen: 500 in 15 minutes); the lists don't contain them.
+So the counts are not filled in for every row: that would be many requests nobody hovered for, which Eddie
+doesn't want to risk his account for (2027-01-01). The opener carries `data-popup-open` while the card is there.
+
 **How it knows whom you follow.** X keeps everything it has loaded in a Relay store behind its
 React components. `marks.js` walks up from a face to its user id, reads that record and only
 uses it if its handle is the one in the link. `is_following` (loaded with the hover card,
@@ -119,8 +124,8 @@ nearly all `data-testid`s are gone. Anchors used:
 | your own handle | `a[aria-label="Profile"]`; at the width of a phone X leaves it out, then `retained_viewer_user` (or `viewer_v2…`) under `client:root` in the Relay store |
 | video sound | `button[aria-label="Mute"]` / `"Unmute"` around the `video`; missing until the video has played, then `video.muted` is set directly |
 
-**Why `w`, `q`, `e`, `a`, `c`.** Vimium C passes only `? j k l n r` through on X, so its own keys (`f`
-hints, `m` marks, …) would never arrive. These five are used by neither (X's own list, `?`, checked 2026-12-21). X's `g e`
+**Why `w`, `q`, `e`, `a`, `c`, `,`.** Vimium C passes only `? j k l n r` through on X, so its own keys (`f`
+hints, `m` marks, …) would never arrive. These are used by neither (X's own list, `?`, checked 2026-12-21; `,` 2027-01-01). `,` sits right below `k`. X's `g e`
 (Explore) is left alone: a key right after `g` is ignored.
 
 ---
@@ -159,6 +164,9 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | 28 | the choice survives a reload; the other Home tabs are never filtered | ✅ |
 | 29 | X's own `j`/`k` go from one shown post to the next, also while X is loading | ✅ (5h: 45 presses, 45 steps, none missed) |
 | 30 | after 6 loads without a fresh post it stops and offers "Keep looking" | ✅ |
+| 31 | `,` shows the person's hover card with following and follower counts; again closes it, so does `j`/`k` | ✅ (followers list, home, notifications) |
+| 32 | `,` in a group: each press shows the next person; after the last one it closes | ✅ (stepping; the end of a group not tried) |
+| 33 | with a card open, `w`, `q` and `c` mean the person on it, also in a group | ✅ `w` (dry run) · 🟡 `q`, `c` |
 
 ---
 
@@ -173,6 +181,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 | `a` | same, or any playing video | sound on / off |
 | `c` | same as `w` | go to the profile |
 | `shift`+`c` | same | profile in a new tab |
+| `,` | same | show the person's card, close it; in a group the next person |
 | `shift`+`a` | Home › For you | posts up to 1h / 2h / 5h old / any age |
 
 ---
@@ -212,6 +221,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 - `w`, `q`, `e` in the installed version (`a`, `c` and `shift`+`c` were seen working there with real key presses).
 - `c` on a group notification and on a face under the mouse; `a` in a post with several videos.
 - The age filter over a long session, and with "Show … posts" pressed while it is on.
+- `q` and `c` with a card open, and `,` after the last person of a group.
 - Search results and post pages: same markup, not tried.
 - A real follow and a real unfollow (so far only dry runs): the toast says "Followed @…" /
   "Unfollowed @…", the profile shows it, the badge changes.
@@ -222,6 +232,7 @@ hints, `m` marks, …) would never arrive. These five are used by neither (X's o
 
 ## Changelog
 
+- 2027-01-01 — 0.9.1: `,` shows the person's hover card (bio, following, followers) without the mouse; in a group each press shows the next person, and `w` / `q` / `c` then mean the one on the card.
 - 2026-12-31 — 0.8.0: ready for a phone (Perch, Eddie's iPhone app around the extension): `xk-follow` / `xk-unfollow` events on a person's link do what `w` / `q` do, your handle comes from X's own data where X shows no link to your profile, the toast sits above X's bottom bar, the popup explains touch and has a dark mode.
 - 2026-12-27 — Open source: public on GitHub under MIT; README for people installing it (steps, English-only note, demo GIF).
 - 2026-12-23 — 0.7.10: with the age filter on, `j`/`k` work again and X no longer loads without end: old posts are now taken out of X's feed data instead of being hidden.

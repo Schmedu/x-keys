@@ -13,6 +13,8 @@
 //       that is playing.
 // - c   go to that person's profile; in a group, the first one shown.
 // - C   (shift+c) the same in a new tab.
+// - ,   that person's hover card (bio, how many they follow and followers); again closes it. In
+//       a group each press shows the next person.
 // - A   (shift+a) in Home > "For you": only posts up to 1h, 2h, 5h old, any age (age.js).
 //
 // Following presses X's own "Follow @handle" button: the one in the row if there is one
@@ -36,6 +38,7 @@
   const PROFILE_KEY = 'c';
   const PROFILE_TAB_KEY = 'C';
   const AGE_KEY = 'A';
+  const CARD_KEY = ',';
   const MORE_TEXT = /^(show more|mehr anzeigen)$/i;
   const SOUND_LABEL = /^(un)?mute$/i;
   const CELL = 'main [data-navigation-stop]';
@@ -281,11 +284,41 @@
 
   // X's own link, so it opens in place and "back" returns to the same spot.
   function openProfile(newTab) {
-    const people = target();
+    const people = chosen();
     if (!people) return toast('Pick someone first: j / k, or point at them');
     if (!people.length) return toast('Nobody in this one');
     if (newTab) window.open(people[0].el.href, '_blank', 'noopener');
     else people[0].el.click();
+  }
+
+  // ---------- hover card
+
+  // X's own card, opened as a mouse would: one press, one person, and X loads what it always loads.
+  // X closes it when the list scrolls.
+  let card = null; // the person whose card the key opened
+  function cardOpen() {
+    const opener = card && card.el.isConnected && card.el.closest(CELL).querySelector('[data-popup-open]');
+    return !!opener && handleOf(opener.closest('a[href]') || opener.querySelector('a[href]')) === card.handle;
+  }
+  // Whom w, q and c mean: the person whose card is open, else the row's.
+  const chosen = () => (cardOpen() ? [card] : target());
+
+  function closeCard() {
+    if (card) mouse(card.el, false);
+    card = null;
+  }
+
+  function nextCard() {
+    const people = target();
+    if (!people) return toast('Pick someone first: j / k, or point at them');
+    if (!people.length) return toast('Nobody in this one');
+    const shown = cardOpen() ? people.findIndex((p) => p.handle === card.handle) : -1;
+    closeCard();
+    const person = people[shown + 1];
+    if (!person) return; // that was the last one
+    card = person;
+    mouse(person.el, true);
+    until(() => card !== person || cardOpen(), CARD_TIMEOUT).then((ok) => { if (!ok) toast(`X shows no card for @${person.handle}`); });
   }
 
   // ---------- age of posts
@@ -311,7 +344,7 @@
   }
 
   function withPeople(act) {
-    const people = target(); // now, not when its turn comes: j/k may have moved on
+    const people = chosen(); // now, not when its turn comes: j/k may have moved on
     if (!people) return toast('Pick someone first: j / k, or point at them');
     if (!people.length) return toast('Nobody in this one');
     enqueue(people, act);
@@ -325,6 +358,7 @@
     [PROFILE_KEY]: () => openProfile(false),
     [PROFILE_TAB_KEY]: () => openProfile(true),
     [AGE_KEY]: nextAge,
+    [CARD_KEY]: nextCard,
   };
 
   // For a phone, which has no keys: Perch, the iPhone app around this extension, sends one of these to
@@ -354,6 +388,7 @@
       afterG = e.key === 'g' ? Date.now() : 0;
       if (!action || second || e.metaKey || e.ctrlKey || e.altKey) {
         if (e.isTrusted) hovered = null; // the keyboard is in charge now
+        if (!e.metaKey && !e.ctrlKey && !e.altKey) closeCard(); // cmd+… may be a screenshot of it
         return;
       }
       if (e.defaultPrevented || e.isComposing || typing(e.composedPath()[0]) || dialogOpen()) return;
